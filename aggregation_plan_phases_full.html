@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aggregation Plan — Full page per phase</title>
+<style>
+  :root{
+    --green:#1a8a3c;--green-dark:#0f6e2e;--green-soft:#e8f5ec;
+    --ink:#1f2937;--muted:#6b7280;--faint:#9ca3af;--line:#e5e7eb;--bg:#f4f6f5;--card:#fff;
+    --purple:#7c6fe0;--teal:#1d9e75;--amber:#ef9f27;--amber-soft:#faeeda;
+    --red:#e24b4a;--red-soft:#fcebeb;--blue:#378add;--blue-soft:#e6f1fb;--grass:#639922;--grass-soft:#eaf3de;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.5;}
+  .topbar{background:var(--green);color:#fff;height:50px;display:flex;align-items:center;justify-content:center;font-size:14px;gap:6px;}
+  .topbar b{font-weight:600;}
+  .wrap{max-width:860px;margin:0 auto;padding:18px 20px 70px;}
+  .phead{display:flex;align-items:center;justify-content:space-between;}
+  .phead .l{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);}
+  .pill{font-size:11px;padding:2px 9px;border-radius:999px;background:var(--grass-soft);color:#3b6d11;font-weight:600;}
+  h1{font-size:22px;font-weight:600;margin:2px 0 14px;}
+
+  .switch{display:flex;gap:8px;margin-bottom:16px;}
+  .sw{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 8px;cursor:pointer;text-align:center;}
+  .sw b{display:block;font-size:12.5px;font-weight:600;}
+  .sw span{font-size:10.5px;color:var(--faint);}
+  .sw.on{border-color:var(--green);background:var(--green-soft);}
+  .sw.on b{color:var(--green-dark);}
+
+  .toprow{display:flex;gap:12px;align-items:stretch;margin-bottom:14px;}
+  .daycard{flex:0 0 150px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;}
+  .dnum{font-size:40px;font-weight:700;line-height:1;}
+  .dlbl{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;}
+  .dgoal{font-size:11px;color:var(--faint);margin-top:5px;}
+
+  .hero{border-radius:12px;padding:16px 18px;border:1px solid var(--line);flex:1;}
+  .hero.calm{background:var(--card);}
+  .hero.red{background:var(--red-soft);border-color:#f0bcbc;}
+  .hero.amber{background:var(--amber-soft);border-color:#eecf95;}
+  .hero.green{background:var(--grass-soft);border-color:#cbe0a3;}
+  .hero .lab{font-size:12px;font-weight:600;margin-bottom:6px;}
+  .hero.calm .lab{color:var(--muted);}.hero.red .lab{color:#a32d2d;}.hero.amber .lab{color:#854f0b;}.hero.green .lab{color:#3b6d11;}
+  .hero .big{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;}
+  .hero .pct{font-size:32px;font-weight:700;line-height:1;}
+  .hero.calm .pct{color:var(--ink);}.hero.red .pct{color:#a32d2d;}.hero.amber .pct{color:#854f0b;}.hero.green .pct{color:#173404;}
+  .hero .of{font-size:13px;color:var(--muted);}
+  .pbar{height:10px;border-radius:999px;background:#fff;overflow:hidden;}
+  .pbar>i{display:block;height:100%;}
+  .hero.calm .pbar>i{background:var(--grass);}.hero.red .pbar>i{background:var(--red);}.hero.amber .pbar>i{background:var(--amber);}.hero.green .pbar>i{background:var(--grass);}
+  .hnote{font-size:12px;margin-top:9px;}
+  .hero.calm .hnote{color:var(--muted);}.hero.red .hnote{color:#a32d2d;}.hero.amber .hnote{color:#854f0b;}.hero.green .hnote{color:#3b6d11;}
+  .lossline{font-size:12.5px;font-weight:600;margin-top:6px;}
+  .hero.red .lossline{color:#a32d2d;}.hero.green .lossline{color:#3b6d11;}
+
+  /* TODAY'S MOVE — the punchiest action nudge */
+  .today{background:#f3f0fb;border:1px solid #ddd4f5;border-radius:12px;padding:14px 16px;margin-bottom:14px;display:flex;gap:12px;align-items:flex-start;}
+  .today .ico{background:#534ab7;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+  .today .tl{font-size:10.5px;font-weight:600;letter-spacing:.06em;color:#534ab7;display:block;margin-bottom:3px;}
+  .today .tx{font-size:14px;font-weight:600;line-height:1.45;color:var(--ink);}
+  .today .tx b{color:#3c3489;}
+  .today .tx em{font-style:normal;color:#a32d2d;font-weight:700;}
+
+  .prio{border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:flex-start;gap:11px;}
+  .prio.red{background:var(--red-soft);}.prio.amber{background:var(--amber-soft);}.prio.info{background:var(--blue-soft);}
+  .prio .ico{font-size:16px;line-height:1.2;}
+  .prio .plabel{font-size:10.5px;font-weight:600;letter-spacing:.05em;display:block;margin-bottom:2px;}
+  .prio.red .plabel{color:#a32d2d;}.prio.amber .plabel{color:#854f0b;}.prio.info .plabel{color:#0c447c;}
+  .prio .ptxt{font-size:13.5px;font-weight:600;}
+  .prio.red .ptxt{color:#a32d2d;}.prio.amber .ptxt{color:#854f0b;}.prio.info .ptxt{color:#0c447c;}
+
+  .layer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px;}
+  .layer.focus{border-color:var(--green);box-shadow:0 0 0 1px var(--green);}
+  .ln{font-size:15px;font-weight:600;}
+  .lh{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .scope{margin-left:auto;font-size:11px;color:var(--muted);background:var(--bg);padding:2px 10px;border-radius:999px;}
+  h4{font-size:12px;color:var(--muted);font-weight:600;margin:0 0 8px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  td{padding:7px 4px;border-top:1px solid var(--line);}
+  tr:first-child td{border-top:none;}
+  .ppill{font-size:11px;padding:2px 8px;border-radius:999px;}
+  .risk{font-size:11px;color:#a32d2d;font-weight:600;}
+  .seemore{font-size:12px;color:var(--blue);text-decoration:underline;cursor:pointer;margin-top:10px;display:inline-block;}
+
+  .frow{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+  .frow .stage{width:96px;flex-shrink:0;font-size:13px;}
+  .track{flex:1;cursor:pointer;}
+  .track:hover .fbar{filter:brightness(1.05);}
+  .fbar{height:30px;border-radius:7px;}
+  .b1{background:var(--purple);}.b2{background:var(--teal);}.b3{background:var(--grass);}
+  .ebar{height:30px;border-radius:7px;background:var(--bg);display:flex;align-items:center;padding:0 12px;font-size:12px;color:var(--faint);}
+  .fval{width:120px;flex-shrink:0;text-align:right;font-size:13px;font-weight:500;}
+  .fval .fsub{font-size:10.5px;color:var(--faint);font-weight:400;}
+  .ftap{font-size:10.5px;color:var(--blue);margin:-2px 0 10px 108px;}
+
+  .distnote{display:flex;gap:8px;align-items:center;background:#e1f5ee;color:#0f6e56;border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:12px;font-weight:500;}
+
+  .msum{background:var(--bg);border-radius:10px;padding:11px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;font-size:13px;}
+  .msum .mt{color:var(--muted);}
+  .msum .mt b{color:var(--ink);font-weight:600;}
+  .msum .mr{font-size:12px;color:var(--faint);}
+  .done{color:#3b6d11;}
+
+  .cap{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+  .capbar{flex:1;height:9px;border-radius:999px;background:var(--bg);overflow:hidden;}
+  .capbar>i{display:block;height:100%;background:var(--teal);}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:36px 16px;overflow:auto;z-index:60;}
+  .overlay.show{display:flex;}
+  .modal{width:100%;max-width:560px;background:#fff;border-radius:14px;padding:20px 22px;}
+  .modal h3{margin:0;font-size:17px;font-weight:600;}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;}
+  .toast.show{opacity:1;}
+  .hide{display:none;}
+</style>
+</head>
+<body>
+<div class="topbar">📍 <b>Gokavaram Biomass Bank</b>, Rajahmundry ▾</div>
+<div class="wrap">
+  <div class="switch">
+    <div class="sw" id="sw0" onclick="setPhase('0')"><b>Day 0</b><span>setup · empty</span></div>
+    <div class="sw on" id="swA" onclick="setPhase('A')"><b>Phase A</b><span>60–40d · qualify</span></div>
+    <div class="sw" id="swB" onclick="setPhase('B')"><b>Phase B</b><span>40–15d · book</span></div>
+    <div class="sw" id="swC" onclick="setPhase('C')"><b>Phase C</b><span>last 15d · data</span></div>
+  </div>
+
+  <div class="phead">
+    <div class="l">← <strong>PLAN 209</strong> <span class="pill">ACTIVE</span></div>
+    <span style="font-size:12px;color:var(--faint);">🕒 refreshed 14 min ago</span>
+  </div>
+  <h1>Gokavaram – Rabi – Maize – 2026</h1>
+
+  <!-- ================= DAY 0 ================= -->
+  <div id="page0" class="hide">
+    <div class="toprow">
+      <div class="daycard"><div class="dnum">60</div><div class="dlbl">days out</div><div class="dgoal">setup · no data yet</div></div>
+      <div class="hero calm">
+        <div class="lab">BOOKED acreage · season target</div>
+        <div class="big"><span class="pct">0%</span><span class="of">0 of 900 ac booked</span></div>
+        <div class="pbar"><i style="width:0%"></i></div>
+        <div class="hnote">Setup — nothing logged yet. Start by covering villages.</div>
+      </div>
+    </div>
+    <div class="prio info">
+      <span class="ico">📍</span>
+      <div><span class="plabel">START HERE</span><span class="ptxt">Pick villages to cover, then log your first farmer interest.</span></div>
+    </div>
+    <div class="layer focus">
+      <div class="lh"><span class="ln">Villages to cover — closest first</span><span class="scope">pure potential (GIS)</span></div>
+      <table>
+        <tr><td>Gokavaram · 3 km</td><td>620 ac potential</td><td><span class="ppill" style="background:var(--grass-soft);color:#3b6d11;">start here</span></td></tr>
+        <tr><td>Kadiyam · 6 km</td><td>540 ac potential</td><td><span class="ppill" style="background:var(--blue-soft);color:#0c447c;">visit</span></td></tr>
+        <tr><td>Dwarapudi · 7 km</td><td>480 ac potential</td><td><span class="ppill" style="background:var(--blue-soft);color:#0c447c;">visit</span></td></tr>
+        <tr><td>Rajavolu · 9 km</td><td>420 ac potential</td><td><span class="ppill" style="background:var(--blue-soft);color:#0c447c;">visit</span></td></tr>
+        <tr><td>Kovvur · 12 km</td><td>810 ac potential</td><td><span class="ppill" style="background:var(--blue-soft);color:#0c447c;">visit</span></td></tr>
+      </table>
+      <span class="seemore" onclick="toast('Opening full village list')">See all 38 villages →</span>
+    </div>
+    <div class="msum"><span class="mt"><b>Last season's farmers</b> · first season — no history</span><span class="mr">—</span></div>
+    <div class="msum"><span class="mt"><b>Data hygiene</b> · nothing flagged yet</span><span class="mr">—</span></div>
+    <div class="msum"><span class="mt"><b>Tractors & drivers</b> · plan later</span><span class="mr">—</span></div>
+  </div>
+
+  <!-- ================= PHASE A ================= -->
+  <div id="pageA">
+    <div class="toprow">
+      <div class="daycard"><div class="dnum">52</div><div class="dlbl">days left</div><div class="dgoal">keep qualifying</div></div>
+      <div class="hero red">
+        <div class="lab">BOOKED acreage · season target</div>
+        <div class="big"><span class="pct">8%</span><span class="of">72 of 900 ac booked</span></div>
+        <div class="pbar"><i style="width:8%"></i></div>
+        <div class="hnote">Barely started — qualify more close acres now so you have supply to book.</div>
+        <div class="lossline">280 close acres still unqualified ≈ ₹7L you can't book yet.</div>
+      </div>
+    </div>
+    <div class="prio red">
+      <span class="ico">🏃</span>
+      <div><span class="plabel">PRIORITY NOW</span><span class="ptxt">Qualify 280 more close acres (≤10 km) — you're 53% there.</span></div>
+    </div>
+    <div class="today">
+      <span class="ico">🎯</span>
+      <div><span class="tl">TODAY'S MOVE</span><span class="tx">Go to <b>Gokavaram (3 km)</b> — 40 interested farmers, no acreage captured. Skip today and <em>40 acres stay stuck in "interested."</em></span></div>
+    </div>
+    <div class="layer focus">
+      <div class="lh"><span class="ln">Intent funnel</span><span class="scope">Interested → Qualified</span></div>
+      <div class="frow"><div class="stage">Interested</div><div class="track" onclick="openM('mInt')"><div class="fbar b1" style="width:100%"></div></div><div class="fval">90 farmers<div class="fsub">acreage TBD</div></div></div>
+      <div class="ftap" onclick="openM('mInt')">tap → where to qualify, by village ▸</div>
+      <div class="frow"><div class="stage">Qualified</div><div class="track" onclick="openM('mQual')"><div class="fbar b2" style="width:46%"></div></div><div class="fval">40 farmers<div class="fsub">520 ac</div></div></div>
+      <div class="ftap" onclick="openM('mQual')">tap → where to book, by village ▸</div>
+      <div class="frow"><div class="stage">Booked</div><div class="track" onclick="openM('mBook')"><div class="fbar b3" style="width:8%"></div></div><div class="fval">6 farmers<div class="fsub">72 ac</div></div></div>
+    </div>
+    <div class="layer focus">
+      <div class="lh"><span class="ln">Villages to cover — closest first</span><span class="scope">≤10 km priority</span></div>
+      <div class="distnote">📍 Distance is the enemy — every acre within 10 km is cheaper to aggregate. Qualify these first.</div>
+      <table>
+        <tr><td>Gokavaram · 3 km</td><td>62 interested</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">40 to qualify</span></td><td class="risk">40 ac at risk</td></tr>
+        <tr><td>Kadiyam · 6 km</td><td>48 interested</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">31 to qualify</span></td><td class="risk">31 ac at risk</td></tr>
+        <tr><td>Dwarapudi · 7 km</td><td>20 interested</td><td><span class="ppill" style="background:var(--red-soft);color:#a32d2d;">go onboard</span></td><td class="risk">untapped</td></tr>
+        <tr><td>Rajavolu · 9 km</td><td>12 interested</td><td><span class="ppill" style="background:var(--red-soft);color:#a32d2d;">go onboard</span></td><td class="risk">untapped</td></tr>
+        <tr><td>Vegeswaram · 9 km</td><td>8 interested</td><td><span class="ppill" style="background:var(--red-soft);color:#a32d2d;">go onboard</span></td><td class="risk">untapped</td></tr>
+      </table>
+      <span class="seemore" onclick="toast('Opening full village list')">See all 38 villages →</span>
+    </div>
+    <div class="layer">
+      <div class="lh"><span class="ln">Last season's farmers</span><span class="scope">warm list to pull interest</span></div>
+      <table>
+        <tr><td>Booked last season (proven)</td><td>180</td><td><span class="seemore" onclick="toast('Open list')">call first</span></td></tr>
+        <tr><td>Re-engaged this season</td><td>88 / 150</td><td><span class="seemore" onclick="toast('See 62')">see 62</span></td></tr>
+      </table>
+    </div>
+    <div class="msum"><span class="mt"><b>Data hygiene</b> · 8 minor flags</span><span class="mr">handle later →</span></div>
+    <div class="msum"><span class="mt"><b>Tractors & drivers</b> · plan in Phase B</span><span class="mr">—</span></div>
+  </div>
+
+  <!-- ================= PHASE B ================= -->
+  <div id="pageB" class="hide">
+    <div class="toprow">
+      <div class="daycard"><div class="dnum">30</div><div class="dlbl">days left</div><div class="dgoal">lock bookings</div></div>
+      <div class="hero red">
+        <div class="lab">BOOKED acreage · season target</div>
+        <div class="big"><span class="pct">27%</span><span class="of">240 of 900 ac booked</span></div>
+        <div class="pbar"><i style="width:27%"></i></div>
+        <div class="hnote">Behind pace — need ~22 ac/day for 30 days to hit target.</div>
+        <div class="lossline">660 acres unbooked ≈ ₹16.5L of margin on the table.</div>
+      </div>
+    </div>
+    <div class="prio red">
+      <span class="ico">🏃</span>
+      <div><span class="plabel">PRIORITY NOW</span><span class="ptxt">Book 660 more acres — start with the ≤10 km onboarded acres first.</span></div>
+    </div>
+    <div class="today">
+      <span class="ico">🎯</span>
+      <div><span class="tl">TODAY'S MOVE</span><span class="tx">Close <b>Kadiyam (6 km)</b> — 260 onboarded acres ready to book (≈₹6.5L). <em>Every day unbooked is a day closer to losing them to harvest.</em></span></div>
+    </div>
+    <div class="layer focus">
+      <div class="lh"><span class="ln">Intent funnel</span><span class="scope">→ Booked</span></div>
+      <div class="frow"><div class="stage">Interested</div><div class="track" onclick="openM('mInt')"><div class="fbar b1" style="width:100%"></div></div><div class="fval">112 farmers<div class="fsub">acreage TBD</div></div></div>
+      <div class="ftap" onclick="openM('mInt')">tap → where to qualify, by village ▸</div>
+      <div class="frow"><div class="stage">Qualified</div><div class="track" onclick="openM('mQual')"><div class="fbar b2" style="width:59%"></div></div><div class="fval">66 farmers<div class="fsub">956 ac</div></div></div>
+      <div class="ftap" onclick="openM('mQual')">tap → where to book, by village ▸</div>
+      <div class="frow"><div class="stage">Booked</div><div class="track" onclick="openM('mBook')"><div class="fbar b3" style="width:25%"></div></div><div class="fval">18 farmers<div class="fsub">240 ac</div></div></div>
+      <div class="ftap" onclick="openM('mBook')">tap → booked by village + the gap ▸</div>
+    </div>
+    <div class="layer focus">
+      <div class="lh"><span class="ln">Villages — book onboarded acres</span><span class="scope">≤10 km first</span></div>
+      <div class="distnote">📍 Distance is the enemy — book the ≤10 km acres before chasing anything farther out.</div>
+      <table>
+        <tr><td>Gokavaram · 3 km</td><td>480 onboarded</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">340 to book</span></td><td class="risk">≈₹8.5L at risk</td></tr>
+        <tr><td>Kadiyam · 6 km</td><td>360 onboarded</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">260 to book</span></td><td class="risk">≈₹6.5L at risk</td></tr>
+        <tr><td>Dwarapudi · 7 km</td><td>120 onboarded</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">120 to book</span></td><td class="risk">≈₹3L</td></tr>
+        <tr><td>Rajavolu · 9 km</td><td>90 onboarded</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">90 to book</span></td><td class="risk">≈₹2.3L</td></tr>
+        <tr><td style="color:var(--faint);">Kovvur · 12 km</td><td style="color:var(--faint);">300 onboarded</td><td><span class="ppill" style="background:var(--bg);color:var(--muted);">&gt;10 km · later</span></td><td></td></tr>
+      </table>
+      <span class="seemore" onclick="toast('Opening full village list')">See all active villages →</span>
+    </div>
+    <div class="layer">
+      <div class="lh"><span class="ln">Last season's farmers</span><span class="scope">re-engage to book</span></div>
+      <table>
+        <tr><td>Booked last season (proven)</td><td>180</td><td><span class="risk">13 not booked yet — may sell elsewhere</span></td><td><span class="seemore" onclick="toast('Open list')">call</span></td></tr>
+        <tr><td>Re-engaged this season</td><td>88 / 150</td><td></td><td><span class="seemore" onclick="toast('See 62')">see 62</span></td></tr>
+      </table>
+    </div>
+    <div class="layer">
+      <div class="lh"><span class="ln">Data hygiene & payout</span><span class="scope">parallel</span></div>
+      <table>
+        <tr><td>📍 Locations flagged</td><td style="color:#854f0b;font-weight:600;">49</td><td><span class="seemore" onclick="toast('Fix')">fix</span></td></tr>
+        <tr><td>📐 Missing acreage</td><td style="color:#854f0b;font-weight:600;">112</td><td><span class="seemore" onclick="toast('Request')">request</span></td></tr>
+        <tr><td>🏦 Bank details pending</td><td style="color:var(--muted);font-weight:600;">68</td><td><span class="seemore" onclick="toast('Collect')">collect</span></td></tr>
+      </table>
+    </div>
+    <div class="msum"><span class="mt"><b>Tractors & drivers</b> · 9/14 · 6/14</span><span class="mr">firm up after booking →</span></div>
+  </div>
+
+  <!-- ================= PHASE C ================= -->
+  <div id="pageC" class="hide">
+    <div class="toprow">
+      <div class="daycard"><div class="dnum">8</div><div class="dlbl">days left</div><div class="dgoal">complete data</div></div>
+      <div class="hero green">
+        <div class="lab">BOOKED acreage · season target</div>
+        <div class="big"><span class="pct">96%</span><span class="of">860 of 900 ac booked ✓</span></div>
+        <div class="pbar"><i style="width:96%"></i></div>
+        <div class="hnote">Bookings essentially locked — focus shifts to completing the data.</div>
+        <div class="lossline">Don't lose it now — 48 booked farmers can't be paid yet.</div>
+      </div>
+    </div>
+    <div class="prio amber">
+      <span class="ico">🏃</span>
+      <div><span class="plabel">PRIORITY NOW</span><span class="ptxt">Collect bank details from 48 booked farmers before payout.</span></div>
+    </div>
+    <div class="today">
+      <span class="ico">🎯</span>
+      <div><span class="tl">TODAY'S MOVE</span><span class="tx">Get bank details from <b>8 Gokavaram farmers</b> who booked but can't be paid. <em>Fix now, or 8 payments bounce on payout day — and they won't supply next year.</em></span></div>
+    </div>
+    <div class="layer focus">
+      <div class="lh"><span class="ln">Data hygiene & payout</span><span class="scope">complete data</span></div>
+      <h4>Booked farmers missing payout data (top 5)</h4>
+      <table>
+        <tr><td>Ramesh Patel · Gokavaram</td><td>3.5 ac</td><td><span class="ppill" style="background:var(--red-soft);color:#a32d2d;">no bank a/c</span></td></tr>
+        <tr><td>Sita Bai · Kadiyam</td><td>2.5 ac</td><td><span class="ppill" style="background:var(--red-soft);color:#a32d2d;">no bank a/c</span></td></tr>
+        <tr><td>Govind Shinde · Kovvur</td><td>2.0 ac</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">passbook pending</span></td></tr>
+        <tr><td>Lakshmi Rao · Dwarapudi</td><td>2.8 ac</td><td><span class="ppill" style="background:var(--red-soft);color:#a32d2d;">no bank a/c</span></td></tr>
+        <tr><td>Mahesh Pawar · Rajavolu</td><td>3.0 ac</td><td><span class="ppill" style="background:var(--amber-soft);color:#854f0b;">passbook pending</span></td></tr>
+      </table>
+      <span class="seemore" onclick="toast('Opening all 48 farmers')">See all 48 →</span>
+    </div>
+    <div class="layer focus">
+      <div class="lh"><span class="ln">Aggregation capacity</span><span class="scope">execution readiness</span></div>
+      <div class="cap"><span style="width:120px;font-size:13px;">Tractors</span><div class="capbar"><i style="width:86%"></i></div><span style="width:90px;text-align:right;font-size:13px;font-weight:600;">12<span style="color:var(--faint);font-weight:400;"> / 14</span></span></div>
+      <div class="cap"><span style="width:120px;font-size:13px;">Certified drivers</span><div class="capbar"><i style="width:71%;background:var(--amber);"></i></div><span style="width:90px;text-align:right;font-size:13px;font-weight:600;">10<span style="color:var(--faint);font-weight:400;"> / 14</span></span></div>
+      <span class="seemore" onclick="toast('4 drivers still to train')">4 drivers still to train →</span>
+    </div>
+    <div class="msum"><span class="mt"><b>Intent funnel</b> · qualification complete</span><span class="mr">settled</span></div>
+    <div class="msum"><span class="mt"><b>Last season's farmers</b></span><span class="mr">done for this cycle</span></div>
+  </div>
+
+</div>
+
+<!-- ===== FUNNEL POPUPS (gap-oriented, top 5) ===== -->
+<div class="overlay" id="mInt" onclick="if(event.target===this)closeM('mInt')">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <h3>Where interest is waiting — go qualify</h3><button style="border:none;background:none;font-size:18px;color:var(--muted);cursor:pointer;" onclick="closeM('mInt')">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 14px;">Top villages with interested farmers missing location/acreage. Closest first — capture these to move them to Qualified.</p>
+    <table>
+      <tr><td>Gokavaram · 3 km</td><td>40 to qualify</td><td><span class="risk">go today</span></td></tr>
+      <tr><td>Kadiyam · 6 km</td><td>31 to qualify</td><td><span class="risk">this week</span></td></tr>
+      <tr><td>Dwarapudi · 7 km</td><td>18 to qualify</td><td></td></tr>
+      <tr><td>Rajavolu · 9 km</td><td>12 to qualify</td><td></td></tr>
+      <tr><td>Vegeswaram · 9 km</td><td>8 to qualify</td><td></td></tr>
+    </table>
+    <span class="seemore" onclick="toast('Opening full list')">See all villages with pending interest →</span>
+  </div>
+</div>
+
+<div class="overlay" id="mQual" onclick="if(event.target===this)closeM('mQual')">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <h3>Qualified acres waiting to book</h3><button style="border:none;background:none;font-size:18px;color:var(--muted);cursor:pointer;" onclick="closeM('mQual')">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 14px;">Where your booking opportunity sits — qualified but not yet booked. Closest first.</p>
+    <table>
+      <tr><td>Gokavaram · 3 km</td><td>340 ac to book</td><td><span class="risk">≈ ₹8.5L</span></td></tr>
+      <tr><td>Kadiyam · 6 km</td><td>260 ac to book</td><td><span class="risk">≈ ₹6.5L</span></td></tr>
+      <tr><td>Dwarapudi · 7 km</td><td>120 ac to book</td><td><span class="risk">≈ ₹3L</span></td></tr>
+      <tr><td>Rajavolu · 9 km</td><td>90 ac to book</td><td><span class="risk">≈ ₹2.3L</span></td></tr>
+      <tr><td style="color:var(--faint);">Kovvur · 12 km</td><td style="color:var(--faint);">300 ac · &gt;10 km</td><td style="color:var(--faint);">later</td></tr>
+    </table>
+    <span class="seemore" onclick="toast('Opening full list')">See all qualified-not-booked →</span>
+    <div style="font-size:11px;color:var(--faint);margin-top:10px;">₹ figures assume ~₹2,500/ac margin (illustrative).</div>
+  </div>
+</div>
+
+<div class="overlay" id="mBook" onclick="if(event.target===this)closeM('mBook')">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <h3>Booked so far — and the gap</h3><button style="border:none;background:none;font-size:18px;color:var(--muted);cursor:pointer;" onclick="closeM('mBook')">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 14px;">Where bookings are landing, and how much is still open per village.</p>
+    <table>
+      <tr><td>Gokavaram · 3 km</td><td style="color:#3b6d11;">140 booked</td><td><span class="risk">340 still open</span></td></tr>
+      <tr><td>Kadiyam · 6 km</td><td style="color:#3b6d11;">100 booked</td><td><span class="risk">260 still open</span></td></tr>
+      <tr><td>Dwarapudi · 7 km</td><td style="color:#3b6d11;">0 booked</td><td><span class="risk">120 open</span></td></tr>
+      <tr><td>Rajavolu · 9 km</td><td style="color:#3b6d11;">0 booked</td><td><span class="risk">90 open</span></td></tr>
+      <tr><td style="color:var(--faint);">Kovvur · 12 km</td><td style="color:var(--faint);">0 booked</td><td style="color:var(--faint);">&gt;10 km · later</td></tr>
+    </table>
+    <span class="seemore" onclick="toast('Opening full list')">See all villages →</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+  function setPhase(p){
+    ['0','A','B','C'].forEach(x=>{
+      document.getElementById('page'+x).classList.toggle('hide', x!==p);
+      document.getElementById('sw'+x).classList.toggle('on', x===p);
+    });
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function openM(id){document.getElementById(id).classList.add('show');}
+  function closeM(id){document.getElementById(id).classList.remove('show');}
+  let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600);}
+</script>
+</body>
+</html>
